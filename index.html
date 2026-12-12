@@ -355,7 +355,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
     const now=Date.now();
     const sleepMin=sleeps.reduce((s,d)=>s+((d.fim||(viewDay===today?now:d.t))-d.t)/60000,0);
     const ml=milks.reduce((s,d)=>s+(d.ml||0),0);
-    $('#tFeed').textContent=feeds.length; const mam=feeds.filter(d=>d.mamadeira).length; $('#tFeedMin').textContent=(feedMin?dur(feedMin)+' no peito':'')+(mam?(feedMin?' · ':'')+mam+' mamad.':'')||'—';
+    const soLeite=milks.filter(m=>!feeds.some(f=>!f.mamadeira&&Math.abs(m.t-f.t)<=45*60000)).length; $('#tFeed').textContent=feeds.length+soLeite; const mam=feeds.filter(d=>d.mamadeira).length+soLeite; $('#tFeedMin').textContent=(feedMin?dur(feedMin)+' no peito':'')+(mam?(feedMin?' · ':'')+mam+' mamad.':'')||'—';
     $('#tDiaper').textContent=diapers.length; $('#tDiaperSplit').textContent=diapers.length?xixi+' xixi · '+coco+' cocô':'—';
     $('#tSleep').textContent=sleeps.length?dur(sleepMin):'0h'; $('#tSleepN').textContent=sleeps.length?sleeps.length+(sleeps.length>1?' sonecas':' soneca'):'—';
     const mlF=milks.filter(d=>d.leite==='formula').reduce((s,d)=>s+(d.ml||0),0);
