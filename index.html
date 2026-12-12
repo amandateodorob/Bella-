@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diário da Bella">
+<link rel="apple-touch-icon" href="icone.png">
+<title>Diário da Bella</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one phone column — status strip, big quick-log buttons, day totals, timeline. Night-friendly dark theme. */
+:root{
+  --bg:#f5f4f8; --surface:#ffffff; --ink:#24212c; --muted:#6c6779; --line:#e3e0ea;
+  --accent:#7a5a9e; --accent-soft:#efe8f6; --on-accent:#ffffff;
+  --feed:#7a5a9e; --feed-soft:#efe8f6;
+  --diaper:#2f7f86; --diaper-soft:#e2f1f2;
+  --sleep:#3d5a9a; --sleep-soft:#e5ebf7;
+  --milk:#b0684a; --milk-soft:#f7ebe4;
+  --warn:#a5542e; --warn-soft:#fbeadf;
+  --danger:#b3373f;
+  --display:"Bricolage Grotesque",ui-rounded,system-ui,sans-serif;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15131b; --surface:#1f1c27; --ink:#ece9f3; --muted:#a39db2; --line:#2f2b3a;
+  --accent:#b99ad9; --accent-soft:#2c2438; --on-accent:#1a1622;
+  --feed:#c3a6e2; --feed-soft:#2c2438;
+  --diaper:#6cc3c9; --diaper-soft:#1b2f31;
+  --sleep:#93abe6; --sleep-soft:#1f2740;
+  --milk:#e3a184; --milk-soft:#35251e;
+  --warn:#eba27d; --warn-soft:#3a271c;
+  --danger:#ef7f86; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#15131b; --surface:#1f1c27; --ink:#ece9f3; --muted:#a39db2; --line:#2f2b3a;
+  --accent:#b99ad9; --accent-soft:#2c2438; --on-accent:#1a1622;
+  --feed:#c3a6e2; --feed-soft:#2c2438;
+  --diaper:#6cc3c9; --diaper-soft:#1b2f31;
+  --sleep:#93abe6; --sleep-soft:#1f2740;
+  --milk:#e3a184; --milk-soft:#35251e;
+  --warn:#eba27d; --warn-soft:#3a271c;
+  --danger:#ef7f86; color-scheme:dark}
+
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 40px}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:26px;letter-spacing:-.01em}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-family:var(--body);font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.daynav{display:flex;align-items:center;gap:6px}
+.daynav button{border:1px solid var(--line);background:var(--surface);border-radius:10px;width:38px;height:38px;font-size:18px}
+.daynav button:disabled{opacity:.35;cursor:default}
+.daylabel{font-weight:700;min-width:118px;text-align:center}
+
+.status{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.status .big{font-family:var(--display);font-size:22px;font-weight:700}
+.status .sub{color:var(--muted);font-size:13px}
+.status.due{border-color:var(--warn);background:var(--warn-soft)}
+.status.due .big{color:var(--warn)}
+
+.live{display:flex;flex-direction:column;gap:8px}
+.livecard{border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.livecard.feed{background:var(--feed-soft)} .livecard.sleep{background:var(--sleep-soft)}
+.livecard b{display:block}
+.livecard .t{font-size:13px;color:var(--muted)}
+.livecard button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;color:var(--on-accent)}
+.livecard.feed button{background:var(--feed)} .livecard.sleep button{background:var(--sleep)}
+
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qb{border:0;border-radius:var(--r);padding:14px 12px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:74px}
+.qb .l{font-weight:700;font-size:16px}
+.qb .h{font-size:12.5px;opacity:.85}
+.qb.feed{background:var(--feed-soft);color:var(--feed)}
+.qb.sleep{background:var(--sleep-soft);color:var(--sleep)}
+.qb.milk{background:var(--milk-soft);color:var(--milk)} #qVitd{grid-column:1/-1}
+.qb.diaper{background:var(--diaper-soft);color:var(--diaper)}
+.qb.vitd{background:var(--surface);border:1px solid var(--line)}
+.qb[aria-pressed="true"]{outline:2px solid currentColor}
+.diapers{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.diapers .qb{min-height:58px;align-items:center;text-align:center;justify-content:center}
+
+.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tot{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+.tot .v{font-family:var(--display);font-size:22px;font-weight:700;line-height:1.1}
+.tot .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tot .s{font-size:12px;color:var(--muted)}
+@media (max-width:380px){.totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.obs{display:flex;flex-direction:column;gap:8px}
+.obs textarea{width:100%;min-height:70px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink);font:inherit}
+.obs .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600}
+.btn{border:0;background:var(--accent);color:var(--on-accent);border-radius:10px;padding:9px 14px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.saved{font-size:13px;color:var(--muted)}
+
+.timeline{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ev{display:grid;grid-template-columns:64px 10px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px 14px;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;width:100%}
+.ev:first-child{border-top:0}
+.ev .time{font-weight:700;font-variant-numeric:tabular-nums}
+.ev .dot{width:10px;height:10px;border-radius:50%}
+.ev .what{min-width:0}
+.ev .what small{display:block;color:var(--muted);font-size:12.5px}
+.ev .edit{font-size:12px;color:var(--muted)}
+.dot.feed{background:var(--feed)} .dot.sleep{background:var(--sleep)} .dot.diaper{background:var(--diaper)} .dot.milk{background:var(--milk)} .dot.vitd{background:var(--muted)} .dot.obs{background:var(--warn)}
+.empty{padding:22px 16px;color:var(--muted);text-align:center}
+
+.note{font-size:13px;color:var(--muted);text-align:center}
+.banner{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13.5px}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(10,8,14,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:560px;border-radius:18px 18px 0 0;
+  padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;max-height:90vh;overflow:auto}
+.sheet h3{font-family:var(--display);font-size:20px;margin:0}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.field input,.field select{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;width:100%}
+.frow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.actions{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.actions .r{display:flex;gap:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;z-index:30;font-weight:600;max-width:calc(100% - 32px)}
+.toast button{border:0;background:transparent;color:var(--bg);text-decoration:underline;font-weight:700}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
+.sync{display:flex;flex-direction:column;gap:8px} .sync input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);color:var(--ink);font:inherit} .sync .row{display:flex;gap:8px;flex-wrap:wrap} .sync p{margin:0;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Diário da Bella</h1>
+    <div class="daynav">
+      <button id="prev" aria-label="Dia anterior">‹</button>
+      <div class="daylabel num" id="daylabel">Hoje</div>
+      <button id="next" aria-label="Próximo dia">›</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <section class="status" id="status" aria-live="polite">
+    <div class="big num" id="sinceFeed">Carregando…</div>
+    <div class="sub num" id="nextFeed">Os registros aparecem aqui assim que carregarem.</div>
+  </section>
+
+  <section class="status" id="wakeStatus" aria-live="polite">
+    <div class="big num" id="wakeBig">Janela de sono</div>
+    <div class="sub num" id="wakeSub">Aparece quando houver uma soneca registrada.</div>
+  </section>
+
+  <section class="live" id="live"></section>
+
+  <section aria-label="Registrar agora">
+    <div class="quick">
+      <button class="qb feed" id="qFeed"><span class="l">🍼 Mamada</span><span class="h">Começar agora</span></button>
+      <button class="qb sleep" id="qSleep"><span class="l">😴 Dormiu</span><span class="h">Começar soneca</span></button>
+      <div class="diapers">
+        <button class="qb diaper" data-fralda="xixi"><span class="l">💧 Xixi</span></button>
+        <button class="qb diaper" data-fralda="coco"><span class="l">💩 Cocô</span></button>
+        <button class="qb diaper" data-fralda="ambos"><span class="l">Xixi + cocô</span></button>
+      </div>
+      <button class="qb milk" id="qMilk"><span class="l">🥛 Ordenhado</span><span class="h">Complemento (ml)</span></button>
+      <button class="qb milk" id="qForm"><span class="l">🍼 Fórmula</span><span class="h">Complemento (ml)</span></button>
+      <button class="qb vitd" id="qVitd"><span class="l">☀️ Vitamina D</span><span class="h" id="vitdState">Ainda não hoje</span></button>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:8px">
+    <h2>Resumo do dia</h2>
+    <div class="totals">
+      <div class="tot"><div class="v num" id="tFeed">0</div><div class="k">Mamadas</div><div class="s num" id="tFeedMin">—</div></div>
+      <div class="tot"><div class="v num" id="tDiaper">0</div><div class="k">Fraldas</div><div class="s num" id="tDiaperSplit">—</div></div>
+      <div class="tot"><div class="v num" id="tSleep">0h</div><div class="k">Sono</div><div class="s num" id="tSleepN">—</div></div>
+      <div class="tot"><div class="v num" id="tMilk">0</div><div class="k">ml compl.</div><div class="s num" id="tMilkN">—</div></div>
+    </div>
+  </section>
+
+  <section class="obs">
+    <h2>Observação do dia</h2>
+    <textarea id="obsText" placeholder="Ex.: dia fora de casa, vacina, chorou mais à tarde, pediatra…"></textarea>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="obsAtip"> Dia atípico</label>
+      <div style="display:flex;gap:10px;align-items:center"><span class="saved" id="obsSaved"></span><button class="btn" id="obsSave">Salvar</button></div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:8px">
+    <h2>Linha do dia</h2>
+    <div class="timeline" id="timeline"><div class="empty">Nada registrado neste dia ainda. Toque em um botão acima quando trocar uma fralda ou começar uma mamada.</div></div>
+    <button class="btn ghost" id="addPast">+ Registrar algo que já aconteceu</button>
+  </section>
+
+  <p class="note">Toque em qualquer registro para mudar o horário ou excluir.</p>
+
+  <section class="sync">
+    <h2>Sincronização</h2>
+    <p id="syncState">Verificando…</p>
+    <input id="tokIn" type="password" autocomplete="off" placeholder="Cole aqui a chave do GitHub (só uma vez)">
+    <div class="row"><button class="btn" id="tokSave">Salvar chave</button><button class="btn ghost" id="syncNow">Sincronizar agora</button></div>
+  </section>
+</div>
+
+<div id="sheetRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const pad = n => String(n).padStart(2,'0');
+  const dayKey = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const hm = ms => { const d=new Date(ms); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+  const dur = min => { min=Math.max(0,Math.round(min)); const h=Math.floor(min/60), m=min%60; return h? (h+'h'+(m?pad(m):'')) : (m+' min'); };
+  const DIAS=['dom','seg','ter','qua','qui','sex','sáb'];
+  const LABEL={feed:'Mamada',sleep:'Soneca',diaper:'Fralda',milk:'Complemento',vitd:'Vitamina D'};
+  const FR={xixi:'xixi',coco:'cocô',ambos:'xixi + cocô'};
+  const LEITE={ordenhado:'leite ordenhado',formula:'fórmula'};
+  const LADO={E:'peito esquerdo',D:'peito direito',ambos:'os dois peitos'};
+
+  let db=null, viewDay=dayKey(new Date()), dayDocs=[], openDocs=[], recentFeeds=[], recentMilks=[], recentSleeps=[], unsubs=[], readOnly=false;
+
+  function banner(msg){ const b=$('#banner'); b.textContent=msg; b.hidden=!msg; }
+  function toast(msg, ref){
+    const r=$('#toastRoot'); r.innerHTML='';
+    const t=document.createElement('div'); t.className='toast'; const s=document.createElement('span'); s.textContent=msg; t.appendChild(s);
+    if(ref){ const b=document.createElement('button'); b.textContent='Ajustar'; b.onclick=()=>{r.innerHTML='';openEditor(ref);}; t.appendChild(b); }
+    r.appendChild(t); clearTimeout(toast._t); toast._t=setTimeout(()=>{r.innerHTML='';},5000);
+  }
+  function fail(e){ if(e&&e.code==='invalid_argument'){readOnly=true;banner('Você só tem acesso de leitura a este diário.');} else banner('Não consegui salvar agora. Confira a internet e tente de novo.'); }
+
+  async function add(ev){
+    if(!db){ banner('O diário ainda está conectando. Tente de novo em alguns segundos.'); return null; }
+    ev.dia=dayKey(new Date(ev.t)); ev.criado=Date.now();
+    try{ const ref=db.collection('eventos').doc(); await ref.set(ev); return {id:ref.id,...ev}; }catch(e){ fail(e); return null; }
+  }
+  async function save(id, ev){ ev.dia=dayKey(new Date(ev.t)); try{ await db.collection('eventos').doc(id).set(ev);}catch(e){fail(e);} }
+  async function remove(id){ try{ await db.collection('eventos').doc(id).delete(); }catch(e){fail(e);} }
+
+  // Quick actions
+  $('#qFeed').onclick=async()=>{
+    const open=openDocs.find(d=>d.tipo==='feed');
+    if(open){ await save(open.id,{...strip(open),fim:Date.now(),aberto:false}); toast('Mamada encerrada às '+hm(Date.now())); return; }
+    const r=await add({tipo:'feed',t:Date.now(),fim:null,aberto:true,lado:''}); if(r) toast('Mamada começou às '+hm(r.t), r);
+  };
+  $('#qSleep').onclick=async()=>{
+    const open=openDocs.find(d=>d.tipo==='sleep');
+    if(open){ await save(open.id,{...strip(open),fim:Date.now(),aberto:false}); toast('Acordou às '+hm(Date.now())); return; }
+    const r=await add({tipo:'sleep',t:Date.now(),fim:null,aberto:true}); if(r) toast('Dormiu às '+hm(r.t), r);
+  };
+  document.querySelectorAll('[data-fralda]').forEach(b=>b.onclick=async()=>{
+    const r=await add({tipo:'diaper',t:Date.now(),fralda:b.dataset.fralda}); if(r) toast('Fralda de '+FR[r.fralda]+' às '+hm(r.t), r);
+  });
+  $('#qMilk').onclick=()=>openEditor({tipo:'milk',t:Date.now(),ml:20,leite:'ordenhado'},true);
+  $('#qForm').onclick=()=>openEditor({tipo:'milk',t:Date.now(),ml:90,leite:'formula'},true);
+  $('#qVitd').onclick=async()=>{
+    const today=dayKey(new Date());
+    if(viewDay===today && dayDocs.some(d=>d.tipo==='vitd')){ toast('Vitamina D já registrada hoje'); return; }
+    const r=await add({tipo:'vitd',t:Date.now()}); if(r) toast('Vitamina D às '+hm(r.t), r);
+  };
+  $('#addPast').onclick=()=>{
+    const base=viewDay===dayKey(new Date())?Date.now():new Date(viewDay+'T12:00').getTime();
+    openEditor({tipo:'feed',t:base,fim:base+15*60000},true,true);
+  };
+
+  function strip(d){ const o={...d}; delete o.id; return o; }
+
+  // Editor sheet
+  function toLocalInput(ms){ const d=new Date(ms); return dayKey(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes()); }
+  function fromLocalInput(v){ return v? new Date(v).getTime() : null; }
+  function openEditor(ev, isNew, chooseType){
+    const root=$('#sheetRoot'); let st={...ev}; if(st.tipo==='feed'&&st.mamadeira){ st.tipo='milk'; st.subst=true; }
+    const close=()=>{root.innerHTML='';};
+    function render(){
+      const types = chooseType ? `<div class="field"><label>O que foi</label><div class="seg" id="segT">${['feed','sleep','diaper','milk','vitd'].map(k=>`<button type="button" data-k="${k}" aria-pressed="${st.tipo===k}">${LABEL[k]}</button>`).join('')}</div></div>` : '';
+      const hasEnd = st.tipo==='feed'||st.tipo==='sleep';
+      const startL = st.tipo==='sleep'?'Dormiu':(st.tipo==='feed'?'Começou':'Horário');
+      let extra='';
+      if(st.tipo==='diaper') extra=`<div class="field"><label>Fralda</label><div class="seg" id="segF">${Object.keys(FR).map(k=>`<button type="button" data-k="${k}" aria-pressed="${(st.fralda||'xixi')===k}">${FR[k]}</button>`).join('')}</div></div>`;
+      if(st.tipo==='feed') extra=`<div class="field"><label>Peito (opcional)</label><div class="seg" id="segL">${['E','D','ambos'].map(k=>`<button type="button" data-k="${k}" aria-pressed="${st.lado===k}">${k==='ambos'?'Os dois':(k==='E'?'Esquerdo':'Direito')}</button>`).join('')}</div></div>`;
+      if(st.tipo==='milk') extra=`<div class="field"><label>Tipo de leite</label><div class="seg" id="segM">${Object.keys(LEITE).map(k=>`<button type="button" data-k="${k}" aria-pressed="${(st.leite||'ordenhado')===k}">${k==='formula'?'Fórmula':'Ordenhado'}</button>`).join('')}</div></div><div class="field"><label for="fMl">Quantidade (ml)</label><input id="fMl" type="number" inputmode="numeric" min="0" step="5" value="${st.ml??''}"></div><div class="field"><label class="chk"><input type="checkbox" id="fSub" ${st.subst?'checked':''}> Mamadeira no lugar do peito (conta como mamada)</label></div>`;
+      root.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+        <h3 id="shT">${isNew?'Registrar':'Editar'} ${LABEL[st.tipo].toLowerCase()}</h3>
+        ${types}
+        <div class="${hasEnd?'frow':''}">
+          <div class="field"><label for="fT">${startL}</label><input id="fT" type="datetime-local" value="${toLocalInput(st.t)}"></div>
+          ${hasEnd?`<div class="field"><label for="fFim">${st.tipo==='sleep'?'Acordou':'Terminou'}</label><input id="fFim" type="datetime-local" value="${st.fim?toLocalInput(st.fim):''}"></div>`:''}
+        </div>
+        ${extra}
+        <div class="field"><label for="fNota">Nota (opcional)</label><input id="fNota" type="text" value="${(st.nota||'').replace(/"/g,'&quot;')}" placeholder="Ex.: mamou pouco, chorou"></div>
+        <div class="actions">
+          ${isNew?'<span></span>':'<button class="btn danger" id="del" type="button">Excluir</button>'}
+          <div class="r"><button class="btn ghost" id="cancel" type="button">Cancelar</button><button class="btn" id="ok" type="button">Salvar</button></div>
+        </div>
+      </div></div>`;
+      $('#scrim').onclick=e=>{ if(e.target.id==='scrim') close(); };
+      $('#cancel').onclick=close;
+      const grab=()=>{ st.t=fromLocalInput($('#fT').value)||st.t; if($('#fFim')) st.fim=fromLocalInput($('#fFim').value); if($('#fMl')) st.ml=Number($('#fMl').value)||0; if($('#fSub')) st.subst=$('#fSub').checked; st.nota=$('#fNota').value.trim(); };
+      root.querySelectorAll('#segT button').forEach(b=>b.onclick=()=>{grab();st.tipo=b.dataset.k; if(st.tipo==='diaper'&&!st.fralda)st.fralda='xixi'; if(st.tipo==='milk'&&st.ml==null)st.ml=20; render();});
+      root.querySelectorAll('#segM button').forEach(b=>b.onclick=()=>{grab();st.leite=b.dataset.k;render();});
+      root.querySelectorAll('#segF button').forEach(b=>b.onclick=()=>{grab();st.fralda=b.dataset.k;render();});
+      root.querySelectorAll('#segL button').forEach(b=>b.onclick=()=>{grab();st.lado=st.lado===b.dataset.k?'':b.dataset.k;render();});
+      const del=$('#del');
+      if(del) del.onclick=()=>{ if(del.dataset.sure){ remove(ev.id); close(); toast('Registro excluído'); } else { del.dataset.sure='1'; del.textContent='Toque de novo para excluir'; } };
+      $('#ok').onclick=async()=>{
+        grab();
+        const body={tipo:st.tipo,t:st.t,nota:st.nota||''};
+        if(st.tipo==='feed'||st.tipo==='sleep'){ body.fim=st.fim||null; body.aberto=!st.fim; }
+        if(st.tipo==='feed') body.lado=st.lado||'';
+        if(st.tipo==='diaper') body.fralda=st.fralda||'xixi';
+        if(st.tipo==='milk'){ body.ml=st.ml||0; body.leite=st.leite||'ordenhado'; if(st.subst){ body.tipo='feed'; body.mamadeira=true; body.fim=st.t; body.aberto=false; body.lado=''; } }
+        if(body.fim && body.fim<body.t){ banner('O horário de fim ficou antes do início. Confira os horários.'); return; }
+        banner('');
+        close();
+        if(isNew||!ev.id){ const r=await add(body); if(r) toast(LABEL[r.tipo]+' registrada às '+hm(r.t)); }
+        else { body.criado=ev.criado||Date.now(); await save(ev.id,body); toast('Alterado'); }
+      };
+      setTimeout(()=>{ const f=$('#fMl')||$('#fT'); f&&f.focus(); },30);
+    }
+    render();
+  }
+
+  // Rendering
+  function describe(d){
+    if(d.tipo==='feed'&&d.mamadeira) return {title:'Mamadeira · '+(d.ml||0)+' ml', sub:LEITE[d.leite||'formula']+' · no lugar do peito'};
+    if(d.tipo==='feed'){ const m=d.fim?(d.fim-d.t)/60000:null; return {title:'Mamada'+(d.lado?' · '+LADO[d.lado]:''), sub:d.aberto?'em andamento':(m!=null?'até '+hm(d.fim)+' · '+dur(m):'')}; }
+    if(d.tipo==='sleep'){ const m=d.fim?(d.fim-d.t)/60000:null; return {title:'Dormiu', sub:d.aberto?'dormindo agora':('acordou '+hm(d.fim)+' · '+dur(m))}; }
+    if(d.tipo==='diaper') return {title:'Fralda · '+FR[d.fralda||'xixi'], sub:''};
+    if(d.tipo==='milk') return {title:'Complemento · '+(d.ml||0)+' ml', sub:LEITE[d.leite||'ordenhado']};
+    if(d.tipo==='vitd') return {title:'Vitamina D', sub:''};
+    return {title:d.tipo,sub:''};
+  }
+  function render(){
+    const today=dayKey(new Date());
+    const dt=new Date(viewDay+'T12:00');
+    $('#daylabel').textContent = viewDay===today?'Hoje':(DIAS[dt.getDay()]+', '+pad(dt.getDate())+'/'+pad(dt.getMonth()+1));
+    $('#next').disabled = viewDay>=today;
+
+    const docs=[...dayDocs].sort((a,b)=>a.t-b.t);
+    const feeds=docs.filter(d=>d.tipo==='feed'), sleeps=docs.filter(d=>d.tipo==='sleep'), diapers=docs.filter(d=>d.tipo==='diaper'), milks=docs.filter(d=>d.tipo==='milk');
+    const feedMin=feeds.reduce((s,d)=>s+(d.fim?(d.fim-d.t)/60000:0),0);
+    const xixi=diapers.filter(d=>d.fralda!=='coco').length, coco=diapers.filter(d=>d.fralda!=='xixi').length;
+    const now=Date.now();
+    const sleepMin=sleeps.reduce((s,d)=>s+((d.fim||(viewDay===today?now:d.t))-d.t)/60000,0);
+    const ml=milks.reduce((s,d)=>s+(d.ml||0),0);
+    $('#tFeed').textContent=feeds.length; const mam=feeds.filter(d=>d.mamadeira).length; $('#tFeedMin').textContent=(feedMin?dur(feedMin)+' no peito':'')+(mam?(feedMin?' · ':'')+mam+' mamad.':'')||'—';
+    $('#tDiaper').textContent=diapers.length; $('#tDiaperSplit').textContent=diapers.length?xixi+' xixi · '+coco+' cocô':'—';
+    $('#tSleep').textContent=sleeps.length?dur(sleepMin):'0h'; $('#tSleepN').textContent=sleeps.length?sleeps.length+(sleeps.length>1?' sonecas':' soneca'):'—';
+    const mlF=milks.filter(d=>d.leite==='formula').reduce((s,d)=>s+(d.ml||0),0);
+    $('#tMilk').textContent=ml; $('#tMilkN').textContent=milks.length?(mlF?(ml-mlF)+' ordenh. · '+mlF+' fórm.':milks.length+'x ordenhado'):'—';
+    const vit=docs.find(d=>d.tipo==='vitd');
+    $('#vitdState').textContent = vit?('Dada às '+hm(vit.t)):(viewDay===today?'Ainda não hoje':'Não registrada');
+    $('#qVitd').setAttribute('aria-pressed', !!vit);
+
+    // since last feed (always about now, across days)
+    const allFeeds=[...recentFeeds,...recentMilks].sort((a,b)=>b.t-a.t);
+    const last=allFeeds[0];
+    const st=$('#status');
+    const openFeed=openDocs.find(d=>d.tipo==='feed');
+    if(openFeed){ st.classList.remove('due'); $('#sinceFeed').textContent='Mamando agora'; $('#nextFeed').textContent='Começou às '+hm(openFeed.t)+' · '+dur((now-openFeed.t)/60000); }
+    else if(last){
+      const m=(now-last.t)/60000; const hr=new Date(now).getHours(); const dia=hr>=7&&hr<22; const due=dia&&m>=180;
+      st.classList.toggle('due', due);
+      $('#sinceFeed').textContent=(due?'Hora do peito · ':'')+(last.tipo==='milk'?'último leite ('+LEITE[last.leite||'ordenhado']+' '+(last.ml||0)+' ml) há ':(last.mamadeira?'última mamadeira há ':'última mamada há '))+dur(m);
+      $('#nextFeed').textContent='Começou às '+hm(last.t)+(dia?' · próxima por volta das '+hm(last.t+180*60000)+' (de dia, de 3 em 3h)':' · à noite pode deixar dormir (liberado pela pediatra)');
+    } else { st.classList.remove('due'); $('#sinceFeed').textContent='Nenhuma mamada registrada'; $('#nextFeed').textContent='Toque em Mamada quando ela começar a mamar.'; }
+
+    // wake window (janela de sono) — referência para ~4 meses: 1h30 a 2h acordada
+    const WMIN=90, WMAX=120;
+    const ws=$('#wakeStatus'); const openSl=openDocs.find(d=>d.tipo==='sleep');
+    const lastSl=[...recentSleeps].filter(d=>d.fim).sort((a,b)=>b.fim-a.fim)[0];
+    const hrNow=new Date(now).getHours(); const diaW=hrNow>=7&&hrNow<22;
+    if(openSl){ ws.classList.remove('due'); $('#wakeBig').textContent='😴 Dormindo há '+dur((now-openSl.t)/60000); $('#wakeSub').textContent='Dormiu às '+hm(openSl.t); }
+    else if(lastSl){
+      const aw=(now-lastSl.fim)/60000; const late=diaW&&aw>=WMIN;
+      ws.classList.toggle('due', late);
+      $('#wakeBig').textContent=(late?(aw>=WMAX?'Passou da janela · ':'Hora de preparar para dormir · '):'')+'acordada há '+dur(aw);
+      $('#wakeSub').textContent='Acordou às '+hm(lastSl.fim)+' · próxima soneca entre '+hm(lastSl.fim+WMIN*60000)+' e '+hm(lastSl.fim+WMAX*60000)+' (janela de 1h30 a 2h)';
+    } else { ws.classList.remove('due'); $('#wakeBig').textContent='Janela de sono'; $('#wakeSub').textContent='Toque em Dormiu e Acordou para calcular a próxima soneca.'; }
+
+    // live cards
+    const live=$('#live'); live.innerHTML='';
+    openDocs.forEach(d=>{
+      const c=document.createElement('div'); c.className='livecard '+d.tipo;
+      c.innerHTML=`<div><b>${d.tipo==='feed'?'🍼 Mamando':'😴 Dormindo'}</b><span class="t num">desde ${hm(d.t)} · ${dur((now-d.t)/60000)}</span></div>`;
+      const b=document.createElement('button'); b.textContent=d.tipo==='feed'?'Terminou':'Acordou';
+      b.onclick=()=>(d.tipo==='feed'?$('#qFeed'):$('#qSleep')).click(); c.appendChild(b); live.appendChild(c);
+    });
+    $('#qFeed').querySelector('.l').textContent = openFeed?'🍼 Terminou mamada':'🍼 Mamada';
+    $('#qFeed').querySelector('.h').textContent = openFeed?'Encerrar agora':'Começar agora';
+    const openSleep=openDocs.find(d=>d.tipo==='sleep');
+    $('#qSleep').querySelector('.l').textContent = openSleep?'🌤️ Acordou':'😴 Dormiu';
+    $('#qSleep').querySelector('.h').textContent = openSleep?'Encerrar soneca':'Começar soneca';
+
+    // timeline
+    const tl=$('#timeline'); tl.innerHTML='';
+    if(!docs.length){ tl.innerHTML='<div class="empty">Nada registrado neste dia ainda. Toque em um botão acima quando trocar uma fralda ou começar uma mamada.</div>'; }
+    [...docs].reverse().forEach(d=>{
+      const x=describe(d); const b=document.createElement('button'); b.className='ev';
+      b.innerHTML=`<span class="time">${hm(d.t)}</span><span class="dot ${d.tipo}"></span><span class="what"></span><span class="edit">editar</span>`;
+      const w=b.querySelector('.what'); w.textContent=x.title; const sm=document.createElement('small'); sm.textContent=[x.sub,d.nota].filter(Boolean).join(' · '); if(sm.textContent) w.appendChild(sm);
+      b.onclick=()=>openEditor(d,false); tl.appendChild(b);
+    });
+  }
+
+  // Day observation
+  let obsLoaded='';
+  $('#obsSave').onclick=async()=>{
+    if(!db) return;
+    const body={texto:$('#obsText').value.trim(), atipico:$('#obsAtip').checked, atualizado:Date.now()};
+    try{ await db.doc('dias/'+viewDay).set(body); $('#obsSaved').textContent='Salvo'; obsLoaded=body.texto; }catch(e){ fail(e); }
+  };
+  $('#obsText').addEventListener('input',()=>{ $('#obsSaved').textContent = $('#obsText').value.trim()!==obsLoaded?'Não salvo':''; });
+
+  // Subscriptions
+  function subscribeDay(){
+    unsubs.forEach(u=>u()); unsubs=[];
+    if(!db) return;
+    let timer=setTimeout(()=>banner('Ainda não consegui carregar os registros. Confira a internet.'),10000);
+    unsubs.push(db.collection('eventos').where('dia','==',viewDay).onSnapshot(s=>{
+      dayDocs=s.docs.map(d=>({id:d.id,...d.data()}));
+      if(!s.metadata.fromCache){ clearTimeout(timer); banner(''); }
+      render();
+    }, e=>{ clearTimeout(timer); banner('Não consegui carregar os registros deste dia.'); }));
+    unsubs.push(db.doc('dias/'+viewDay).onSnapshot(s=>{
+      const d=s.exists?s.data():{};
+      if($('#obsText').value.trim()===obsLoaded){ $('#obsText').value=d.texto||''; $('#obsAtip').checked=!!d.atipico; obsLoaded=d.texto||''; $('#obsSaved').textContent=''; }
+    }, ()=>{}));
+  }
+  function subscribeGlobal(){
+    db.collection('eventos').where('aberto','==',true).onSnapshot(s=>{ openDocs=s.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
+    db.collection('eventos').where('tipo','==','feed').orderBy('t','desc').limit(3).onSnapshot(s=>{ recentFeeds=s.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
+    db.collection('eventos').where('tipo','==','milk').orderBy('t','desc').limit(1).onSnapshot(s=>{ recentMilks=s.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
+    db.collection('eventos').where('tipo','==','sleep').orderBy('t','desc').limit(3).onSnapshot(s=>{ recentSleeps=s.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
+  }
+  function shift(n){ const d=new Date(viewDay+'T12:00'); d.setDate(d.getDate()+n); viewDay=dayKey(d); obsLoaded=''; $('#obsText').value=''; $('#obsAtip').checked=false; dayDocs=[]; render(); subscribeDay(); }
+  $('#prev').onclick=()=>shift(-1);
+  $('#next').onclick=()=>shift(1);
+
+  render();
+  setInterval(()=>{ const t=dayKey(new Date()); render(); },30000);
+
+  // ---- Armazenamento local + sincronização com o GitHub (substitui o banco do Claude) ----
+  const LS_DATA='bella-dados-v1', LS_TOKEN='bella-token';
+  const GH='https://api.github.com/repos/amandateodorob/instagram-petali/contents/diario-bella/app-dados.json';
+  const GH_BRANCH='diario-bella';
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+  let store=(()=>{ try{ const s=JSON.parse(lsGet(LS_DATA)||'null'); if(s&&s.eventos&&s.dias) return s; }catch(e){} return {eventos:{},dias:{}}; })();
+  const listeners=new Set();
+  function persist(){ lsSet(LS_DATA, JSON.stringify(store)); }
+  function notify(){ listeners.forEach(fn=>{ try{ fn(); }catch(e){} }); }
+  function newId(){ const c='abcdefghijklmnopqrstuvwxyz0123456789'; let s=''; for(let i=0;i<20;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; }
+  function strip_(o){ const r={...o}; delete r._u; delete r._del; return r; }
+  function live(col){ return Object.entries(store[col]).filter(([,v])=>!v._del); }
+  function writeDoc(col,id,data){ store[col][id]={...data,_u:Date.now()}; persist(); notify(); scheduleSync(); }
+  function delDoc(col,id){ store[col][id]={_del:true,_u:Date.now()}; persist(); notify(); scheduleSync(); }
+  function snap(rows){ return {docs:rows.map(([id,v])=>({id,data:()=>strip_(v)})), metadata:{fromCache:false}}; }
+  function query(col,filters,ord,lim){
+    return { where(f,op,v){ return query(col,[...filters,[f,v]],ord,lim); },
+      orderBy(f,dir){ return query(col,filters,[f,dir||'asc'],lim); },
+      limit(n){ return query(col,filters,ord,n); },
+      doc(id){ id=id||newId(); return { id, set:async d=>writeDoc(col,id,d), delete:async()=>delDoc(col,id) }; },
+      onSnapshot(cb){ const run=()=>{ let rows=live(col).filter(([,v])=>filters.every(([f,val])=>v[f]===val));
+          if(ord){ const [f,dir]=ord; rows.sort((a,b)=>((a[1][f]??0)-(b[1][f]??0))*(dir==='desc'?-1:1)); }
+          if(lim) rows=rows.slice(0,lim); cb(snap(rows)); };
+        listeners.add(run); run(); return ()=>listeners.delete(run); } };
+  }
+  db={ collection:c=>query(c,[],null,null),
+    doc(path){ const [col,id]=path.split('/'); return { set:async d=>writeDoc(col,id,d),
+      onSnapshot(cb){ const run=()=>{ const v=store[col][id]; cb({exists:!!(v&&!v._del), data:()=>v?strip_(v):{}}); }; listeners.add(run); run(); return ()=>listeners.delete(run); } }; } };
+
+  // Sync
+  const b64e=s=>btoa(unescape(encodeURIComponent(s))), b64d=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,''))));
+  function merge(a,b){ const out={eventos:{},dias:{}}; for(const col of ['eventos','dias']){ const ids=new Set([...Object.keys(a[col]||{}),...Object.keys(b[col]||{})]);
+      ids.forEach(id=>{ const x=(a[col]||{})[id], y=(b[col]||{})[id]; out[col][id]=!x?y:!y?x:((y._u||0)>(x._u||0)?y:x); }); } return out; }
+  let syncing=false, again=false, syncT=null;
+  function setSync(msg,bad){ const el=$('#syncState'); if(el){ el.textContent=msg; el.style.color=bad?'var(--danger)':''; } }
+  function scheduleSync(){ clearTimeout(syncT); syncT=setTimeout(sync,1500); }
+  async function sync(){
+    const tok=lsGet(LS_TOKEN); if(!tok){ setSync('Os registros estão só neste celular. Configure a sincronização abaixo.'); banner('Sincronização desligada: configure no fim da página para o Claude ver os registros.'); return; }
+    if(syncing){ again=true; return; } syncing=true;
+    const H={'Authorization':'Bearer '+tok,'Accept':'application/vnd.github+json'};
+    try{
+      for(let tentativa=0;tentativa<2;tentativa++){
+        let remote={eventos:{},dias:{}}, sha;
+        const r=await fetch(GH+'?ref='+GH_BRANCH+'&t='+Date.now(),{headers:H,cache:'no-store'});
+        if(r.status===401||r.status===403){ setSync('A chave do GitHub não funcionou. Confira e salve de novo.',true); banner('Sincronização com erro: confira a chave no fim da página.'); return; }
+        if(r.ok){ const j=await r.json(); sha=j.sha; try{ remote=JSON.parse(b64d(j.content)); }catch(e){} } else if(r.status!==404) throw new Error('get '+r.status);
+        const merged=merge(store,remote);
+        const changedLocal=JSON.stringify(merged)!==JSON.stringify(store);
+        store=merged; persist(); if(changedLocal) notify();
+        if(JSON.stringify(merged)===JSON.stringify(remote)){ break; }
+        const p=await fetch(GH,{method:'PUT',headers:H,body:JSON.stringify({message:'App: registros da Bella',branch:GH_BRANCH,content:b64e(JSON.stringify(merged)),...(sha?{sha}:{})})});
+        if(p.ok) break; if(p.status===409||p.status===422) continue; throw new Error('put '+p.status);
+      }
+      banner(''); setSync('Sincronizado às '+hm(Date.now())+' ✓');
+    }catch(e){ setSync('Sem internet agora. Os registros estão guardados no celular e vão sincronizar depois.',true); }
+    finally{ syncing=false; if(again){ again=false; scheduleSync(); } }
+  }
+  $('#tokSave').onclick=()=>{ const v=$('#tokIn').value.trim(); if(!v) return; lsSet(LS_TOKEN,v); $('#tokIn').value=''; setSync('Sincronizando…'); sync(); };
+  $('#syncNow').onclick=()=>{ setSync('Sincronizando…'); sync(); };
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) sync(); });
+  setInterval(sync,60000);
+
+  subscribeDay(); subscribeGlobal(); sync();
+})();
+</script>
+</body>
+</html>
