@@ -258,7 +258,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
   // Quick actions
   $('#qFeed').onclick=async()=>{
     const open=openDocs.find(d=>d.tipo==='feed');
-    if(open){ await save(open.id,{...strip(open),fim:Date.now(),aberto:false}); toast('Mamada encerrada às '+hm(Date.now())+' · hora de ordenhar 🍶'); return; }
+    if(open){ await save(open.id,{...strip(open),fim:Date.now(),aberto:false}); toast('Mamada encerrada às '+hm(Date.now())); return; }
     const r=await add({tipo:'feed',t:Date.now(),fim:null,aberto:true,lado:''}); if(r) toast('Mamada começou às '+hm(r.t), r);
   };
   $('#qSleep').onclick=async()=>{
@@ -400,14 +400,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
       $('#nextFeed').textContent='Começou às '+hm(last.t)+(dia?' · próxima por volta das '+hm(last.t+180*60000)+' (de dia, de 3 em 3h)':' · à noite pode deixar dormir (liberado pela pediatra)');
     } else { st.classList.remove('due'); $('#sinceFeed').textContent='Nenhuma mamada registrada'; $('#nextFeed').textContent='Toque em Mamada quando ela começar a mamar.'; }
 
-    // ordenha: depois de cada mamada no peito e nunca mais de 3h sem ordenhar
-    { const ps=$('#pumpStatus'); const lp=[...recentPumps].sort((a,b)=>b.t-a.t)[0];
-      const lastEnd=recentFeeds.filter(f=>!f.mamadeira&&f.fim).reduce((m,f)=>Math.max(m,f.fim),0);
-      const openFeedNow=openDocs.some(d=>d.tipo==='feed');
-      if(!lp){ ps.classList.toggle('due', !!lastEnd&&!openFeedNow); $('#pumpBig').textContent=lastEnd&&!openFeedNow?'Hora de ordenhar 🍶':'Ordenha'; $('#pumpSub').textContent='Toque em Ordenhei quando terminar de ordenhar.'; }
-      else { const m=(now-lp.t)/60000; const posMamada=lastEnd>lp.t&&!openFeedNow; const late=m>=180; ps.classList.toggle('due', posMamada||late);
-        $('#pumpBig').textContent=(posMamada?'Hora de ordenhar (mamada terminou às '+hm(lastEnd)+') · ':late?'Passou de 3h sem ordenhar · ':'')+'última ordenha há '+dur(m);
-        $('#pumpSub').textContent='Ordenhou às '+hm(lp.t)+(lp.ml?' ('+lp.ml+' ml)':'')+' · não passar das '+hm(lp.t+180*60000); } }
+    // ordenha: só informativo, sem cobrança (pedido da Amanda)
+    { const ps=$('#pumpStatus'); ps.classList.remove('due'); const lp=[...recentPumps].sort((a,b)=>b.t-a.t)[0];
+      if(!lp){ $('#pumpBig').textContent='Ordenha'; $('#pumpSub').textContent='Toque em Ordenhei quando ordenhar.'; }
+      else { $('#pumpBig').textContent='Última ordenha há '+dur((now-lp.t)/60000); $('#pumpSub').textContent='Às '+hm(lp.t)+(lp.ml?' · '+lp.ml+' ml':''); } }
 
     // wake window (janela de sono) — referência para ~4 meses: 1h30 a 2h acordada
     const WMIN=90, WMAX=120;
